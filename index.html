@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screen Ghosting Test</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html { background: #000; }
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+      padding: 14px 24px;
+      background: #000;
+      border-bottom: 1px solid #444;
+    }
+    .controls strong { margin-right: auto; }
+    .controls label { display: flex; align-items: center; gap: 10px; }
+    button {
+      padding: 8px 13px;
+      border: 1px solid #fff;
+      border-radius: 3px;
+      background: #000;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover, button:focus-visible { background: #fff; color: #000; }
+    input { accent-color: #fff; }
+    output { min-width: 5.5em; font-variant-numeric: tabular-nums; }
+    main { width: min(900px, 100%); margin: 0 auto; padding: 48px 24px 96px; }
+    h1 { margin: 0 0 16px; font-size: clamp(2rem, 5vw, 3.5rem); }
+    .intro { margin-bottom: 64px; line-height: 1.6; }
+    .sample { margin: 0 0 48px; font-size: clamp(1.25rem, 2.5vw, 2rem); line-height: 1.65; }
+    .sample p { margin: 0 0 1em; }
+    #status { flex-basis: 100%; margin: 0; }
+    #status:empty { display: none; }
+    @media (max-width: 600px) {
+      .controls { padding: 12px 16px; }
+      .controls strong { flex-basis: 100%; }
+      main { padding: 32px 20px 72px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="controls">
+    <strong>GHOSTING TEST</strong>
+    <button id="toggle" type="button" aria-pressed="false">Start scrolling</button>
+    <label for="speed">Speed
+      <input id="speed" type="range" min="30" max="10000" step="10" value="180">
+      <output id="speed-value" for="speed">180 px/s</output>
+    </label>
+    <button id="fullscreen" type="button">Full screen</button>
+    <p id="status" role="status"></p>
+  </header>
+  <main>
+    <h1>White text on black.</h1>
+    <p class="intro">Scroll manually or start automatic scrolling. Watch the edges of the letters for trails, smearing, or faint shadows as the text moves.</p>
+    <div id="samples"></div>
+  </main>
+  <script>
+    const samples = document.getElementById('samples');
+    const passages = [
+      'The quick brown fox jumps over the lazy dog. Bright letters move across a dark screen, making trails and shadows easier to see.',
+      'Look closely at the edges of each word as it passes. A clear display keeps the text distinct; ghosting can leave a faint trace behind.',
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789',
+      'Small details can reveal the difference. Follow a single line with your eyes and compare how it looks at different scrolling speeds.'
+    ];
+    for (let i = 0; i < 40; i++) {
+      const section = document.createElement('section');
+      section.className = 'sample';
+      for (const passage of passages) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = passage;
+        section.appendChild(paragraph);
+      }
+      samples.appendChild(section);
+    }
+
+    const toggle = document.getElementById('toggle');
+    const speed = document.getElementById('speed');
+    const speedValue = document.getElementById('speed-value');
+    const fullscreen = document.getElementById('fullscreen');
+    const status = document.getElementById('status');
+    let running = false;
+    let previousTime = null;
+    let position = 0;
+    let direction = 1;
+    let frame;
+
+    speed.addEventListener('input', () => {
+      speedValue.value = `${speed.value} px/s`;
+    });
+
+    function scrollFrame(time) {
+      if (!running) return;
+      if (previousTime !== null) {
+        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        position += direction * Number(speed.value) * Math.min(time - previousTime, 100) / 1000;
+        if (position >= max) { position = max; direction = -1; }
+        if (position <= 0) { position = 0; direction = 1; }
+        window.scrollTo(0, position);
+      }
+      previousTime = time;
+      frame = requestAnimationFrame(scrollFrame);
+    }
+
+    toggle.addEventListener('click', () => {
+      running = !running;
+      toggle.textContent = running ? 'Pause scrolling' : 'Start scrolling';
+      toggle.setAttribute('aria-pressed', String(running));
+      if (running) {
+        position = window.scrollY;
+        previousTime = null;
+        frame = requestAnimationFrame(scrollFrame);
+      } else {
+        cancelAnimationFrame(frame);
+      }
+    });
+
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = 'Full screen is unavailable in this browser.';
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    });
+  </script>
+</body>
+</html>
