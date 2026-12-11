@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Screen Ghosting Test</title>
   <style>
-    :root { color-scheme: dark; }
+    :root { color-scheme: dark; --bg: #000; --fg: #fff; --line: #444; }
+    :root.light { color-scheme: light; --bg: #fff; --fg: #000; --line: #bbb; }
     * { box-sizing: border-box; }
-    html { background: #000; }
+    html { background: var(--bg); }
     body {
       margin: 0;
-      background: #000;
-      color: #fff;
+      background: var(--bg);
+      color: var(--fg);
       font-family: Arial, Helvetica, sans-serif;
     }
     .controls {
@@ -23,22 +24,23 @@
       align-items: center;
       gap: 12px 20px;
       padding: 14px 24px;
-      background: #000;
-      border-bottom: 1px solid #444;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
     }
     .controls strong { margin-right: auto; }
     .controls label { display: flex; align-items: center; gap: 10px; }
     button {
       padding: 8px 13px;
-      border: 1px solid #fff;
+      border: 1px solid var(--fg);
       border-radius: 3px;
-      background: #000;
-      color: #fff;
+      background: var(--bg);
+      color: var(--fg);
       font: inherit;
       cursor: pointer;
     }
-    button:hover, button:focus-visible { background: #fff; color: #000; }
-    input { accent-color: #fff; }
+    button:hover, button:focus-visible { background: var(--fg); color: var(--bg); }
+    #theme { min-width: 9.5em; }
+    input { accent-color: var(--fg); }
     output { min-width: 5.5em; font-variant-numeric: tabular-nums; }
     main { width: min(900px, 100%); margin: 0 auto; padding: 48px 24px 96px; }
     h1 { margin: 0 0 16px; font-size: clamp(2rem, 5vw, 3.5rem); }
@@ -62,11 +64,12 @@
       <input id="speed" type="range" min="30" max="10000" step="10" value="180">
       <output id="speed-value" for="speed">180 px/s</output>
     </label>
+    <button id="theme" type="button">Black on white</button>
     <button id="fullscreen" type="button">Full screen</button>
     <p id="status" role="status"></p>
   </header>
   <main>
-    <h1>White text on black.</h1>
+    <h1 id="heading">White text on black.</h1>
     <p class="intro">Scroll manually or start automatic scrolling. Watch the edges of the letters for trails, smearing, or faint shadows as the text moves.</p>
     <div id="samples"></div>
   </main>
@@ -94,6 +97,20 @@
     const speedValue = document.getElementById('speed-value');
     const fullscreen = document.getElementById('fullscreen');
     const status = document.getElementById('status');
+    const theme = document.getElementById('theme');
+    const heading = document.getElementById('heading');
+
+    function applyTheme(light) {
+      document.documentElement.classList.toggle('light', light);
+      heading.textContent = light ? 'Black text on white.' : 'White text on black.';
+      theme.textContent = light ? 'White on black' : 'Black on white';
+    }
+    applyTheme(localStorage.getItem('theme') === 'light');
+    theme.addEventListener('click', () => {
+      const light = !document.documentElement.classList.contains('light');
+      localStorage.setItem('theme', light ? 'light' : 'dark');
+      applyTheme(light);
+    });
     let running = false;
     let previousTime = null;
     let position = 0;
